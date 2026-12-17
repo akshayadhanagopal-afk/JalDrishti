@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>JalDrishti</title>
+<style>
+:root{--bg:#f3f7f6;--fg:#0b2e33;--card:#fff;--brand:#0c5a5f;--muted:#587072;--safe:#22875a;--warn:#d99100;--bad:#c93b2a;--line:#d6e3e2}
+@media(prefers-color-scheme:dark){:root{--bg:#0a2024;--fg:#e4f1f0;--card:#12302f;--brand:#1f8a8a;--muted:#9ab8b6;--line:#23494a}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--fg);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+header{background:var(--brand);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+header b{font-size:19px}
+.lang button{background:none;border:1px solid #ffffff88;color:#fff;border-radius:8px;padding:4px 9px;font:inherit}
+nav{display:flex;position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:2}
+nav button{flex:1;padding:12px 4px;background:none;border:0;color:var(--muted);font:inherit;font-weight:600;border-bottom:3px solid transparent}
+nav button.on{color:var(--brand);border-color:var(--brand)}
+main{padding:14px;max-width:640px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+select,input,button{font:inherit}
+select,input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);margin-top:6px}
+.btn{width:100%;padding:12px;border-radius:10px;border:0;background:var(--brand);color:#fff;font-weight:600;margin-top:10px;cursor:pointer}
+.alt{background:none;color:var(--brand);border:1px solid var(--brand)}
+.verdict{border-radius:14px;padding:20px;color:#fff;text-align:center}
+.verdict .ic{font-size:40px}
+.verdict h2{margin:6px 0;font-size:24px}
+.safe{background:var(--safe)}.caution{background:var(--warn);color:#2a1c00}.danger{background:var(--bad)}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--line)}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.grid .card{margin:0;text-align:center}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.small{font-size:13px;color:var(--muted)}
+.hidden{display:none}
+#toast{display:none;position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#000d;color:#fff;padding:10px 16px;border-radius:10px;max-width:90%;font-size:14px;z-index:9}
+</style></head>
+<body>
+<header><b>💧 JalDrishti · जलदृष्टि</b><span class="lang"><button onclick="setLang('en')">EN</button> <button onclick="setLang('hi')">हिं</button></span></header>
+<nav><button id="n-check" class="on" onclick="tab('check')"></button><button id="n-test" onclick="tab('test')"></button><button id="n-off" onclick="tab('off')"></button></nav>
+<main>
+<section id="check"></section>
+<section id="test" class="hidden"></section>
+<section id="off" class="hidden"></section>
+<p class="small" id="foot"></p>
+</main>
+<div id="toast"></div>
+<script>
+const T={
+en:{check:'Check source',test:'Field test',off:'Officials',pick:'Choose a water source (in the field, scan its QR code)',safe:'Safe to drink',caution:'Use with caution',danger:'Do not drink',
+boil:'Boil fully for 1 minute, let it cool, then drink. Boiling kills germs.',nobo:'Boiling will NOT remove this. Switch to the nearest safer source.',iron:'Let the water settle, then filter through a clean cloth.',
+untest:'High predicted risk, no recent test. Do not drink until tested. Boiling does not remove metals.',cau:'Near a mine with no recent test. Prefer a tested source. Boiling does not remove metals.',
+pred:'This is a prediction from risk data, not a test result.',conf:'Confirmed by test:',risk:'Risk score',nearest:'Nearest safer source',listen:'🔊 Listen',rep:'Report a change (anonymous)',
+sym:'Illness after drinking',col:'Colour or smell changed',saved:'Test saved. Risk updated.',thanks:'Thank you. Your report is anonymous and counts toward a community alert.',
+src:'Source',par:'Parameter',photo:'Photo of test strip (optional)',read:'Reading',rd:'Colour read as',chk:'Approximate. Confirm before saving.',save:'Save test',det:'Detected',nd:'Not detected',
+log:'Activity log',rank:'Sources ranked by risk',high:'High risk',untested:'Untested',flag:'Clusters flagged',cnt:'Reports',last:'Last test',none:'None',
+foot:'Demo data is simulated. Colour calibration is illustrative. Check limits against IS 10500 before field use.'},
+hi:{check:'स्रोत जांचें',test:'फील्ड टेस्ट',off:'अधिकारी',pick:'जल स्रोत चुनें (खेत में QR कोड स्कैन करें)',safe:'पीने के लिए सुरक्षित',caution:'सावधानी से उपयोग करें',danger:'न पिएं',
+boil:'1 मिनट तक पूरी तरह उबालें, ठंडा होने दें, फिर पिएं। उबालने से कीटाणु मरते हैं।',nobo:'उबालने से यह दूर नहीं होगा। नज़दीकी सुरक्षित स्रोत पर जाएं।',iron:'पानी को बैठने दें, फिर साफ कपड़े से छानें।',
+untest:'अधिक जोखिम का अनुमान, हाल में जांच नहीं हुई। जांच होने तक न पिएं। उबालने से धातुएं दूर नहीं होतीं।',cau:'खदान के पास है और हाल में जांच नहीं हुई। जांचे गए स्रोत को प्राथमिकता दें। उबालने से धातुएं दूर नहीं होतीं।',
+pred:'यह जोखिम डेटा पर आधारित अनुमान है, जांच परिणाम नहीं।',conf:'जांच से पुष्टि:',risk:'जोखिम स्कोर',nearest:'नज़दीकी सुरक्षित स्रोत',listen:'🔊 सुनें',rep:'बदलाव की रिपोर्ट करें (गुमनाम)',
+sym:'पीने के बाद बीमारी',col:'रंग या गंध बदली',saved:'जांच दर्ज हुई। जोखिम अपडेट हुआ।',thanks:'धन्यवाद। आपकी रिपोर्ट गुमनाम है और सामुदायिक चेतावनी में गिनी जाएगी।',
+src:'स्रोत',par:'पैरामीटर',photo:'स्ट्रिप की फ़ोटो (वैकल्पिक)',read:'परिणाम',rd:'रंग से पढ़ा गया',chk:'अनुमानित। सहेजने से पहले पुष्टि करें।',save:'जांच सहेजें',det:'मिला',nd:'नहीं मिला',
+log:'गतिविधि लॉग',rank:'जोखिम के अनुसार स्रोत',high:'उच्च जोखिम',untested:'अजांचे',flag:'चिह्नित क्लस्टर',cnt:'रिपोर्ट',last:'अंतिम जांच',none:'कोई नहीं',
+foot:'डेमो डेटा काल्पनिक है। रंग कैलिब्रेशन उदाहरण है। मैदान में उपयोग से पहले IS 10500 की सीमाएं जांचें।'}
+};
+const NM={en:{arsenic:'Arsenic',fluoride:'Fluoride',iron:'Iron',coliform:'Microbes'},hi:{arsenic:'आर्सेनिक',fluoride:'फ्लोराइड',iron:'आयरन',coliform:'कीटाणु'}};
+const LIM={arsenic:0.01,fluoride:1.0,iron:0.3,coliform:0};
+// Illustrative colour calibration for field strips: [value, RGB]. Replace with official FTK chart.
+const SW={arsenic:[[0,[246,242,226]],[0.01,[232,206,160]],[0.05,[196,140,92]]],
+fluoride:[[0,[240,246,250]],[1,[190,215,236]],[2,[120,165,210]]],
+iron:[[0,[246,244,236]],[0.3,[222,196,132]],[1,[170,118,56]]],
+coliform:[[0,[60,130,200]],[1,[230,200,40]]]};
+// Demo dataset (simulated) for Dhanbad, Bokaro and Ramgarh blocks
+const S=[
+{id:'S1',name:'Jharia Road Handpump',block:'Dhanbad',lat:23.745,lng:86.415,mineKm:1.2,zone:['fluoride'],lab:{fluoride:1.6,iron:0.4,coliform:0},tests:[{p:'fluoride',v:1.5,d:'2026-09-30'}],rep:[{t:'sym',d:'2026-10-02'},{t:'sym',d:'2026-10-05'},{t:'sym',d:'2026-10-09'}]},
+{id:'S2',name:'Kusunda Well',block:'Dhanbad',lat:23.76,lng:86.43,mineKm:0.8,zone:['arsenic'],lab:{arsenic:0.02,coliform:0},tests:[],rep:[{t:'col',d:'2026-10-07'}]},
+{id:'S3',name:'Govindpur Tube Well',block:'Dhanbad',lat:23.841,lng:86.405,mineKm:6.5,zone:[],lab:{iron:0.2,coliform:0},tests:[{p:'iron',v:0.2,d:'2026-09-12'}],rep:[]},
+{id:'S4',name:'Bhowra Handpump',block:'Dhanbad',lat:23.718,lng:86.462,mineKm:3.1,zone:[],lab:{coliform:3,iron:0.1},tests:[{p:'coliform',v:1,d:'2026-10-03'}],rep:[{t:'sym',d:'2026-10-04'}]},
+{id:'S5',name:'Bokaro Sector Handpump',block:'Bokaro',lat:23.67,lng:85.96,mineKm:2.4,zone:['fluoride'],lab:{fluoride:0.8},tests:[],rep:[]},
+{id:'S6',name:'Ramgarh Village Well',block:'Ramgarh',lat:23.63,lng:85.56,mineKm:9,zone:[],lab:{iron:0.6},tests:[],rep:[]}
+];
+let lang='en',cur=new URLSearchParams(location.search).get('s')||'S1';
+let LOG=[{t:'Oct 9, 08:12',m:'S1 Jharia Road Handpump: 3 illness reports, cluster flagged'},{t:'Oct 3, 16:20',m:'S4 Bhowra Handpump: microbes detected in field test'}];
+const $=id=>document.getElementById(id);
+const t0=()=>T[lang];
+const today=()=>new Date().toISOString().slice(0,10);
+const now=()=>new Date().toLocaleString(lang==='hi'?'hi-IN':'en-IN',{dateStyle:'medium',timeStyle:'short'});
+const get=()=>S.find(x=>x.id===cur);
+const lb=(p,v)=>p==='coliform'?(v?t0().det:t0().nd):v+' mg/L';
+const CL={safe:'var(--safe)',caution:'var(--warn)',danger:'var(--bad)'};
+function assess(s){
+  const vals={...s.lab};
+  s.tests.forEach(t=>vals[t.p]=t.v);
+  const conf=Object.keys(vals).filter(p=>vals[p]>LIM[p]);
+  let r=0;
+  if(s.mineKm<2)r+=35;else if(s.mineKm<5)r+=18;
+  r+=s.zone.length*15;
+  if(s.rep.length>=3)r+=20;else if(s.rep.length)r+=8;
+  r+=conf.length*20;
+  if(!s.tests.length&&s.mineKm<5)r+=10;
+  r=Math.min(100,r);
+  const severe=conf.filter(p=>p!=='iron');
+  const level=severe.length||r>=60?'danger':(conf.length||r>=35)?'caution':'safe';
+  return {r,conf,level,untested:!s.tests.length};
+}
+function advice(a){
+  const sev=a.conf.filter(p=>p!=='iron');
+  if(sev.length)return sev.every(p=>p==='coliform')?'boil':'nobo';
+  if(a.conf.includes('iron'))return 'iron';
+  return a.level==='danger'?'untest':a.level==='caution'?'cau':'';
+}
+function km(a,b){const R=6371,r=x=>x*Math.PI/180;const dA=r(b.lat-a.lat),dO=r(b.lng-a.lng);const h=Math.sin(dA/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dO/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function nearest(s){return S.filter(x=>x.id!==s.id&&assess(x).level!=='danger').sort((a,b)=>km(s,a)-km(s,b))[0]}
+function logIt(m){LOG.unshift({t:now(),m})}
+function toast(m){const e=$('toast');e.textContent=m;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',3200)}
+function speak(x){if(!window.speechSynthesis)return toast(x);speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(x);u.lang=lang==='hi'?'hi-IN':'en-IN';speechSynthesis.speak(u)}
+function setLang(l){lang=l;renderAll()}
+function tab(k){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.id==='n-'+k));['check','test','off'].forEach(s=>$(s).classList.toggle('hidden',s!==k))}
+const opts=()=>S.map(x=>`<option value="${x.id}"${x.id===cur?' selected':''}>${x.name} · ${x.block}</option>`).join('');
+
+function renderCheck(){
+  const t=t0(),s=get(),a=assess(s),n=nearest(s),ad=advice(a);
+  const L={safe:[t.safe,'✓'],caution:[t.caution,'!'],danger:[t.danger,'✕']}[a.level];
+  const txt={boil:t.boil,nobo:t.nobo,iron:t.iron,untest:t.untest,cau:t.cau}[ad]||'';
+  const conf=a.conf.length?t.conf+' '+a.conf.map(p=>NM[lang][p]).join(', '):t.pred;
+  $('check').innerHTML=`
+  <div class="card"><div class="small">${t.pick}</div><select onchange="cur=this.value;renderCheck()">${opts()}</select></div>
+  <div class="verdict ${a.level}"><div class="ic">${L[1]}</div><h2>${L[0]}</h2><div>${conf}</div></div>
+  <div class="card" style="margin-top:12px"><div class="row"><b>${t.risk}</b><span>${a.r}/100</span></div>
+    <div class="bar" style="margin:8px 0"><i style="width:${a.r}%;background:${CL[a.level]}"></i></div>
+    ${txt?`<p>${txt}</p>`:''}
+    <button class="btn alt" data-s="${L[0]}. ${txt}" onclick="speak(this.dataset.s)">${t.listen}</button></div>
+  <div class="card"><b>${t.nearest}</b>${n?`<p>${n.name}, ${n.block} · ${km(s,n).toFixed(1)} km</p>`:`<p>${t.none}</p>`}</div>
+  <div class="card"><b>${t.rep}</b><div class="row" style="margin-top:8px"><button class="btn alt" onclick="rep('sym')">🤒 ${t.sym}</button><button class="btn alt" onclick="rep('col')">👁 ${t.col}</button></div></div>`;
+}
+function rep(k){
+  const s=get();s.rep.push({t:k,d:today()});
+  logIt(`${s.name}: ${k==='sym'?'illness':'colour/smell change'} reported (anonymous)`);
+  if(s.rep.length===3)logIt(`${s.name}: reports clustering, flagged for officials`);
+  toast(t0().thanks);renderAll();
+}
+function renderTest(){
+  const t=t0();
+  $('test').innerHTML=`<div class="card">
+    <div class="small">${t.src}</div><select id="tsrc">${opts()}</select>
+    <div class="small" style="margin-top:10px">${t.par}</div><select id="tp" onchange="fillLv()">${Object.keys(SW).map(p=>`<option value="${p}">${NM[lang][p]}</option>`).join('')}</select>
+    <div class="small" style="margin-top:10px">${t.photo}</div><input type="file" accept="image/*" capture="environment" onchange="readStrip(this.files[0])">
+    <div class="small" style="margin-top:10px">${t.read}</div><select id="tv"></select>
+    <div class="small" id="tn" style="margin-top:6px"></div>
+    <button class="btn" onclick="saveTest()">${t.save}</button></div>`;
+  fillLv();
+}
+function fillLv(){const p=$('tp').value;$('tv').innerHTML=SW[p].map(([v])=>`<option value="${v}">${lb(p,v)}</option>`).join('');$('tn').textContent=''}
+function readStrip(f){
+  if(!f)return;
+  const img=new Image();
+  img.onload=()=>{
+    const c=document.createElement('canvas');c.width=c.height=120;
+    const x=c.getContext('2d');
+    x.drawImage(img,img.width*.3,img.height*.3,img.width*.4,img.height*.4,0,0,120,120);
+    const d=x.getImageData(0,0,120,120).data;
+    let r=0,g=0,b=0,n=0;
+    for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2];n++}
+    r/=n;g/=n;b/=n;
+    const p=$('tp').value;let best=null,bd=1e9;
+    SW[p].forEach(([v,rgb])=>{const dd=(rgb[0]-r)**2+(rgb[1]-g)**2+(rgb[2]-b)**2;if(dd<bd){bd=dd;best=v}});
+    $('tv').value=best;
+    $('tn').textContent=t0().rd+': '+lb(p,best)+'. '+t0().chk;
+  };
+  img.src=URL.createObjectURL(f);
+}
+function saveTest(){
+  const s=S.find(x=>x.id===$('tsrc').value),p=$('tp').value,v=parseFloat($('tv').value);
+  s.tests.push({p,v,d:today()});
+  logIt(`${s.name}: ${NM.en[p]} field test = ${lb(p,v)}`);
+  cur=s.id;toast(t0().saved);renderAll();tab('check');
+}
+function renderOff(){
+  const t=t0(),R=S.map(s=>({s,a:assess(s)})).sort((x,y)=>y.a.r-x.a.r);
+  const hi=R.filter(x=>x.a.level==='danger').length,un=R.filter(x=>x.a.untested).length,fl=R.filter(x=>x.s.rep.length>=3).length;
+  const st={safe:t.safe,caution:t.caution,danger:t.danger};
+  $('off').innerHTML=`
+  <div class="grid">
+    <div class="card"><div class="small">${t.high}</div><h2 style="margin:4px 0;color:var(--bad)">${hi}</h2></div>
+    <div class="card"><div class="small">${t.untested}</div><h2 style="margin:4px 0">${un}</h2></div>
+    <div class="card"><div class="small">${t.flag}</div><h2 style="margin:4px 0">${fl}</h2></div></div>
+  <div class="card"><b>${t.rank}</b><div class="wrap" style="margin-top:8px"><table>
+    <tr><th>${t.src}</th><th>${t.risk}</th><th>${t.cnt}</th><th>${t.last}</th></tr>
+    ${R.map(({s,a})=>`<tr><td>${s.name}<div class="small">${s.block} · <span class="tag">${st[a.level]}</span></div></td>
+      <td style="width:110px"><div class="bar"><i style="width:${a.r}%;background:${CL[a.level]}"></i></div>${a.r}</td>
+      <td>${s.rep.length}</td><td>${s.tests.length?s.tests.at(-1).d:t.none}</td></tr>`).join('')}
+  </table></div></div>
+  <div class="card"><b>${t.log}</b>${LOG.map(e=>`<div class="small" style="padding:6px 0;border-bottom:1px solid var(--line)">${e.t} — ${e.m}</div>`).join('')}</div>`;
+}
+function renderAll(){
+  const t=t0();
+  $('n-check').textContent=t.check;$('n-test').textContent=t.test;$('n-off').textContent=t.off;$('foot').textContent=t.foot;
+  renderCheck();renderTest();renderOff();
+}
+renderAll();
+</script>
+</body></html>
